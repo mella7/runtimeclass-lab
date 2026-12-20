@@ -1,62 +1,67 @@
 # runtimeclass-lab
 
-Companion lab for the post **"runtimeClassName is just a string"**. Every command and config from the post, on a one-node kind cluster, so you can see each layer yourself instead of taking my word for it.
+A small kind lab for one question: what happens to `runtimeClassName: something` between `kubectl apply` and a running container?
 
-What you get:
+It's the companion to my post *runtimeClassName is just a string*. The post explains it, this repo lets you check every claim on your own laptop, including the parts where things break.
 
-- a kind cluster with containerd
-- gVisor installed by hand, the way the post describes it (shim in `PATH`, an entry in containerd's runtimes table, a node label, a RuntimeClass)
-- urunc installed with its own `urunc-deploy` DaemonSet, for comparison
-- a script that prints the handler, the shims and the process trees for each runtime
-- a ValidatingAdmissionPolicy that forces sandboxed runtimes in one namespace
-- a startup timing script that writes a CSV
+## Quick start
+
+```bash
+make up            # kind cluster, gVisor by hand, urunc via urunc-deploy
+make inspect       # handlers, shims, what runs under each shim
+make experiments   # everything in experiments/
+make bench         # startup timing, writes results/startup.csv
+make down
+```
+
+`make help` lists the rest. Each step runs alone, one after the other, so it's fine on an 8 GB machine.
+
+## Experiments
+
+Each one is a single script that proves (or breaks) one thing from the post.
+
+| script | what it shows |
+| --- | --- |
+| `01-wrong-handler.sh` | a RuntimeClass with a handler no node has is accepted by the API server and only fails at `RunPodSandbox` |
+| `02-whose-kernel.sh` | `uname -r` and `dmesg` from runc vs gVisor, and the boot log of the urunc unikernel, which has no shell to ask |
+| `03-overhead-in-cgroups.sh` | the RuntimeClass overhead lands in the Pod cgroup, not only in the scheduler's math |
+| `04-restart-containerd.sh` | restart containerd, shims keep their PIDs, nginx keeps answering |
+| `05-policy-trap.sh` | the sandbox policy checks the name, so swapping the handler behind it slips past (restores itself afterwards) |
+| `06-crun-same-shim.sh` | a `crun` handler that reuses `containerd-shim-runc-v2`: same shim, different binary |
+
+Most of them need `make inspect` to have run first, because they reuse the demo Pods.
+
+## What I saw
+
+The first run on my laptop is written up in [docs/findings.md](docs/findings.md): the version 2 config inside kind, the empty default handler, what each shim actually runs, and why timing to `Ready` lies about urunc.
+
+## What's where
+
+```
+kind/cluster.yaml        one node, /dev/kvm mounted for urunc
+manifests/               RuntimeClass, demo Pods, the policy
+scripts/                 setup, inspect, policy demo, bench (numbered, in order)
+experiments/             one claim per script
+docs/findings.md         results from a real run
+```
+
+## Things that will bite you
+
+- **The containerd config version.** kind ships containerd 2.x with a `version = 2` file. `10-install-gvisor.sh` reads the version and picks the right table; snippets from blog posts often don't.
+- **No KVM, no urunc.** gVisor works without it. On a VM, you need nested virtualization.
+- **No `pstree` in the kind node.** The scripts use `ps --ppid` instead.
+- **`Ready` is not "serving".** See finding 7.
 
 ## Requirements
 
-- Linux x86_64 (gVisor and urunc are Linux-only)
-- Docker, [kind](https://kind.sigs.k8s.io/), kubectl, curl, bzip2
-- `/dev/kvm` for urunc. Without KVM everything except urunc still works
-- About 4 GB of free RAM. Scripts run one thing at a time
+Linux on x86_64, Docker, kind, kubectl, curl, bzip2. `/dev/kvm` for urunc. Kubernetes 1.30 or newer for the policy (kind's default image is newer than that).
 
-## Run it
-
-```bash
-./scripts/00-create-cluster.sh     # kind cluster, prints the containerd version
-./scripts/10-install-gvisor.sh     # node side by hand + RuntimeClass "sandboxed"
-./scripts/20-install-urunc.sh      # optional, needs /dev/kvm
-./scripts/30-inspect.sh            # handlers, shims, process trees, overhead
-./scripts/35-policy-demo.sh        # enforcement: unsandboxed Pod refused
-./scripts/40-startup-bench.sh      # timing, writes results/startup.csv
-./scripts/99-cleanup.sh            # delete the cluster
-```
-
-`10-install-gvisor.sh` is worth reading before you run it. It's the whole "node side" of the post in about 20 lines: it detects whether containerd uses config version 2 or 3, appends the `runsc` runtime under the right table, restarts containerd and labels the node.
-
-## Layout
-
-```
-kind/cluster.yaml                       one node, /dev/kvm mounted
-manifests/runtimeclass-gvisor.yaml      RuntimeClass "sandboxed" -> handler runsc
-manifests/pods/                         one demo Pod per runtime
-manifests/policy/                       ValidatingAdmissionPolicy + namespace
-scripts/                                numbered, run in order
-```
-
-## Notes on the timing numbers
-
-- Two numbers per run, both from `kubectl apply`: until the Pod is `Ready`, and until nginx answers HTTP. Only the second one tells runtimes apart: `Ready` just means a process started, which for urunc is QEMU, not the booted unikernel.
-- One Pod at a time, after a warm-up run with images already pulled.
-- urunc boots a unikernel build of nginx, runc and gVisor run `nginx:alpine`. Same app, not the same image.
-- kind adds its own overhead. Compare the runtimes with each other, not with numbers from other setups.
-
-## Versions
-
-Tested in December 2026 with:
+## Tested with
 
 - kind node image `kindest/node:v1.37.0` (Kubernetes 1.37.0)
-- containerd 2.3.4 (the node's config file is still `version = 2`, containerd migrates it at startup)
+- containerd 2.3.4
 - gVisor `release-20261214.0`
-- urunc from `main`, installed with `urunc-deploy`, QEMU + KVM
+- urunc from `main`, QEMU + KVM
 
 ## License
 

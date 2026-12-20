@@ -1,0 +1,17 @@
+name: lint
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck -x scripts/*.sh experiments/*.sh
+      - name: yamllint
+        run: |
+          pip install --quiet yamllint
+          yamllint -d relaxed kind manifests .github

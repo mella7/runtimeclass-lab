@@ -14,3 +14,13 @@ need() {
 
 # Run a command inside the kind node.
 node() { docker exec "$NODE" "$@"; }
+
+has_rc() { kubectl get runtimeclass "$1" >/dev/null 2>&1; }
+
+# Pod UID -> its cgroup directory on the node (works for systemd and cgroupfs drivers).
+pod_cgroup() {
+  local uid u
+  uid="$(kubectl get pod "$1" ${2:+-n "$2"} -o jsonpath='{.metadata.uid}')"
+  u="${uid//-/_}"
+  node sh -c "find /sys/fs/cgroup -maxdepth 6 -type d \( -name '*pod${u}.slice' -o -name 'pod${uid}' \) | head -1"
+}
