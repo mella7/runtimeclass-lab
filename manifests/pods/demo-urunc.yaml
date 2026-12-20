@@ -1,0 +1,15 @@
+# Image from the urunc kind tutorial: nginx built as a Unikraft unikernel,
+# booted under QEMU.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: demo-urunc
+  labels:
+    app: rclab-demo
+spec:
+  runtimeClassName: urunc
+  containers:
+  - name: nginx
+    image: harbor.nbfc.io/nubificus/urunc/nginx-qemu-unikraft-initrd:latest
+    resources:
+      requests: {cpu: 10m}

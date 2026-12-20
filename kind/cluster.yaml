@@ -1,0 +1,11 @@
+# One-node kind cluster for the runtimeClassName lab.
+# /dev/kvm is mounted so urunc can boot unikernels. If your machine has
+# no KVM, the gVisor part still works; just skip scripts/20-install-urunc.sh.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: rclab
+nodes:
+- role: control-plane
+  extraMounts:
+  - hostPath: /dev/kvm
+    containerPath: /dev/kvm

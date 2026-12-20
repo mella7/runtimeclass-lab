@@ -1,0 +1,14 @@
+# The RuntimeClass from Step 1 of the post.
+# metadata.name is what Pods reference, handler is what containerd receives.
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: sandboxed
+handler: runsc
+scheduling:
+  nodeSelector:
+    sandbox.mella7.me/gvisor: "true"
+overhead:
+  podFixed:
+    memory: "64Mi"
+    cpu: "100m"

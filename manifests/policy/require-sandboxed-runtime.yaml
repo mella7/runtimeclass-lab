@@ -1,0 +1,33 @@
+# Refuse Pods without a sandboxed RuntimeClass in namespaces that opt in
+# with the label sandbox.mella7.me/required=true.
+# ValidatingAdmissionPolicy is stable since Kubernetes 1.30.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: require-sandboxed-runtime
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+    - apiGroups: [""]
+      apiVersions: ["v1"]
+      operations: ["CREATE"]
+      resources: ["pods"]
+  validations:
+  - expression: >-
+      has(object.spec.runtimeClassName) &&
+      object.spec.runtimeClassName in ['sandboxed', 'urunc']
+    message: "Pods in this namespace must set runtimeClassName to sandboxed or urunc"
+    reason: Forbidden
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: require-sandboxed-runtime
+spec:
+  policyName: require-sandboxed-runtime
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        sandbox.mella7.me/required: "true"
