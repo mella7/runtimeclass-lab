@@ -44,13 +44,19 @@ scripts/                                numbered, run in order
 
 ## Notes on the timing numbers
 
-- Measured from `kubectl apply` to `Ready`, one Pod at a time, after a warm-up run with images already pulled.
+- Two numbers per run, both from `kubectl apply`: until the Pod is `Ready`, and until nginx answers HTTP. Only the second one tells runtimes apart: `Ready` just means a process started, which for urunc is QEMU, not the booted unikernel.
+- One Pod at a time, after a warm-up run with images already pulled.
 - urunc boots a unikernel build of nginx, runc and gVisor run `nginx:alpine`. Same app, not the same image.
 - kind adds its own overhead. Compare the runtimes with each other, not with numbers from other setups.
 
 ## Versions
 
-Tested with: _fill in after your run_ (kind, Kubernetes, containerd, gVisor, urunc).
+Tested in December 2026 with:
+
+- kind node image `kindest/node:v1.37.0` (Kubernetes 1.37.0)
+- containerd 2.3.4 (the node's config file is still `version = 2`, containerd migrates it at startup)
+- gVisor `release-20261214.0`
+- urunc from `main`, installed with `urunc-deploy`, QEMU + KVM
 
 ## License
 

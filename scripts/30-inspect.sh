@@ -36,11 +36,15 @@ for id in $(node crictl pods -q); do
   printf '%-40s %s\n' "$name" "${handler:-(empty = default runc)}"
 done
 
-log "Shim processes (one per Pod, -id is the sandbox ID)"
-node sh -c "ps -eo pid,args | grep [c]ontainerd-shim"
+log "Shim processes (one per Pod, -id is the sandbox ID, PPID 1 = not under containerd)"
+node ps -eo pid,ppid,args | awk 'NR==1 || $3 ~ /containerd-shim/'
 
-log "Process tree under each shim"
-for pid in $(node sh -c "pgrep -f containerd-shim"); do
-  node sh -c "command -v pstree >/dev/null && pstree -p $pid || ps --ppid $pid -o pid,args" || true
-  echo
+log "containerd's own PID, for comparison"
+node pgrep -x containerd
+
+log "Children of each shim"
+# Match only real shim binaries, not this shell's own command line.
+for pid in $(node pgrep -f '^/usr/local/bin/containerd-shim'); do
+  echo "--- shim $pid"
+  node ps --ppid "$pid" -o pid,args || true
 done
