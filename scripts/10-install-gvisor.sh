@@ -13,7 +13,8 @@ source scripts/lib.sh
 need docker kubectl curl sha512sum tar bzip2
 
 ARCH="$(uname -m)"
-URL="https://storage.googleapis.com/gvisor/releases/release/latest/${ARCH}"
+# Pin with GVISOR_RELEASE=20261214 (a yyyymmdd release) for repeatable runs.
+URL="https://storage.googleapis.com/gvisor/releases/release/${GVISOR_RELEASE:-latest}/${ARCH}"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 

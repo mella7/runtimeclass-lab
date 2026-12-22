@@ -2,6 +2,11 @@
 # Shared settings for the lab scripts. Sourced, not run.
 CLUSTER="${CLUSTER:-rclab}"
 NODE="${CLUSTER}-control-plane"
+KCTX="kind-${CLUSTER}"
+
+# Always talk to the lab cluster, never to whatever your kubectl points at.
+# Some experiments delete RuntimeClasses and install policies.
+kubectl() { command kubectl --context "$KCTX" "$@"; }
 
 log() { printf '\n==> %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }

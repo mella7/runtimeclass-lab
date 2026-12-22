@@ -45,6 +45,12 @@ experiments/             one claim per script
 docs/findings.md         results from a real run
 ```
 
+## Before you run it
+
+- Every script talks to the `kind-rclab` context only, never to your current kubectl context. Some experiments delete RuntimeClasses and install admission policies, so that matters.
+- gVisor and urunc are pulled at their latest versions by default. Pin them with `GVISOR_RELEASE=20261214` and `URUNC_REF=<tag>` if you want the same run twice.
+- `06-crun-same-shim.sh` downloads a crun binary from its GitHub release without checking a signature. Read it first if that bothers you.
+
 ## Things that will bite you
 
 - **The containerd config version.** kind ships containerd 2.x with a `version = 2` file. `10-install-gvisor.sh` reads the version and picks the right table; snippets from blog posts often don't.

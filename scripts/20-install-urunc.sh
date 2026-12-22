@@ -9,7 +9,8 @@ need docker kubectl
 
 node test -e /dev/kvm || die "/dev/kvm is not visible inside the node, urunc can't boot guests"
 
-BASE="https://raw.githubusercontent.com/urunc-dev/urunc/main/deployment/urunc-deploy"
+# Pin with URUNC_REF=<tag or commit> for repeatable runs.
+BASE="https://raw.githubusercontent.com/urunc-dev/urunc/${URUNC_REF:-main}/deployment/urunc-deploy"
 
 log "Applying urunc-deploy (RBAC + DaemonSet)"
 kubectl apply -f "$BASE/urunc-rbac/urunc-rbac.yaml"
